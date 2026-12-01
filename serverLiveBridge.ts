@@ -334,6 +334,7 @@ export function setupGeminiLiveWebSocket(server: http.Server, app?: any) {
 
     const ai = new GoogleGenAI({
       apiKey,
+      apiVersion: 'v1beta',
       httpOptions: {
         headers: {
           'User-Agent': 'aistudio-build',
@@ -344,6 +345,8 @@ export function setupGeminiLiveWebSocket(server: http.Server, app?: any) {
     console.log(`[Gemini Live] Connecting to model gemini-3.8-live for session ${sessionId} (${candidate?.name || 'candidate'})...`);
 
     let isSessionReady = false;
+    let isSessionClosed = false;
+    let sessionRef: any = null;
 
     try {
       const session = await ai.live.connect({
@@ -367,7 +370,7 @@ export function setupGeminiLiveWebSocket(server: http.Server, app?: any) {
             console.log(`[Gemini Live] Live session connected successfully (${sessionId})`);
           },
           onmessage: async (serverMsg: any) => {
-            if (!isSessionReady || !session) return;
+            if (isSessionClosed) return;
 
             // 1. Check for audio chunks from model
             const parts = serverMsg.serverContent?.modelTurn?.parts || [];
@@ -451,8 +454,8 @@ export function setupGeminiLiveWebSocket(server: http.Server, app?: any) {
               }
 
               try {
-                if (session && isSessionReady) {
-                  await session.sendToolResponse({ functionResponses });
+                if (sessionRef && !isSessionClosed) {
+                  await sessionRef.sendToolResponse({ functionResponses });
                 }
               } catch (toolErr) {
                 console.error(`[Gemini Live] Error sending tool response for ${sessionId}:`, toolErr);
@@ -470,6 +473,7 @@ export function setupGeminiLiveWebSocket(server: http.Server, app?: any) {
           onclose: () => {
             console.log(`[Gemini Live] Live session closed (${sessionId})`);
             isSessionReady = false;
+            isSessionClosed = true;
             sendMsg({
               type: 'session_closed',
               sessionId,
@@ -478,6 +482,7 @@ export function setupGeminiLiveWebSocket(server: http.Server, app?: any) {
         },
       });
 
+      sessionRef = session;
       isSessionReady = true;
 
       sendMsg({
