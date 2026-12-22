@@ -192,18 +192,6 @@ Confirmation
 HR Summary
 ```
 
----
-
-## 🖥️ Demo
-
-A live demo is available here:
-
-**[Open the Demo](https://calling-agent-gilt.vercel.app/)**
-
-The repository also contains the frontend application used for the demo.
-
----
-
 ## 🛠️ Technology Stack
 
 ### Frontend
